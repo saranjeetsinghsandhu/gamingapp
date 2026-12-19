@@ -1,9 +1,4 @@
-// === Ad & Popunder Engine ===
-// Session Cap Config
-const adConfig = {
-  maxPopsPerSession: 2, // Max popunders per session
-  staggerDelay: 400,    // ms between popunders
-};
+// === Ad Engine ===
 
 // --- Lazy-load Ad Slots ---
 function lazyLoadAds() {
@@ -38,65 +33,48 @@ function lazyLoadAds() {
 
 document.addEventListener('DOMContentLoaded', lazyLoadAds);
 
-// --- Popunder Rotation Engine ---
-const popunderTriggers = [
-  function pop1() {
-    try {
-      // TODO: Insert popunder vendor call 1
-    } catch (e) {}
-  },
-  function pop2() {
-    try {
-      // TODO: Insert popunder vendor call 2
-    } catch (e) {}
-  },
-];
-
-function shouldTriggerPopunder(e) {
-  // Exclude clicks on links in article and CTA button
-  const article = document.querySelector('article');
-  const ctaBtn = document.getElementById('cta-btn');
-  if (!article) return true;
-  if (article.contains(e.target)) {
-    if (e.target.closest('a, button.cta-btn')) return false;
-  }
-  return true;
-}
-
-function triggerPopunders() {
-  if (sessionStorage.getItem('popunderFired')) return;
-  let count = 0;
-  function next() {
-    if (count >= adConfig.maxPopsPerSession) return;
-    if (popunderTriggers[count]) popunderTriggers[count]();
-    count++;
-    if (count < adConfig.maxPopsPerSession) {
-      setTimeout(next, adConfig.staggerDelay);
-    }
-  }
-  next();
-  sessionStorage.setItem('popunderFired', '1');
-}
-
-document.addEventListener('click', function(e) {
-  if (!shouldTriggerPopunder(e)) return;
-  triggerPopunders();
-}, true); // Capture phase
-
-// --- CTA Button Full-Page Redirect ---
-function ctaRedirect() {
-  try {
-    // TODO: Insert full-page redirect vendor call here
-    window.location.href = 'TODO:DESTINATION_URL';
-  } catch (e) {}
-}
-
+// --- VAST ad playback ---
 document.addEventListener('DOMContentLoaded', function() {
-  const ctaBtn = document.getElementById('cta-btn');
-  if (ctaBtn) {
-    ctaBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      ctaRedirect();
-    });
-  }
+  const readMore = document.getElementById('read-more');
+  const videoAd = document.getElementById('video-ad');
+  const videoElement = document.getElementById('ad-video');
+  const adContainer = document.getElementById('ad-container');
+  const vastTagUrl = 'https://surefootedpause.com/dZm.FrzsdeGRN/vXZiGMUD/XeAmk9AuoZ/UilFkYPKTjcI3JNFT/IqxxMND/UZtvN-zAc/1UMPj/E/wAOCQA';
+  let adRequested = false;
+
+  if (!readMore || !videoAd || !videoElement || !adContainer) return;
+
+  readMore.addEventListener('click', function() {
+    if (adRequested || !window.google || !window.google.ima) return;
+    adRequested = true;
+    videoAd.hidden = false;
+
+    const adDisplayContainer = new google.ima.AdDisplayContainer(adContainer, videoElement);
+    adDisplayContainer.initialize();
+
+    const adsLoader = new google.ima.AdsLoader(adDisplayContainer);
+    adsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, function(event) {
+      const adsManager = event.getAdsManager(videoElement);
+      adsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, function() {
+        videoAd.hidden = true;
+        adsManager.destroy();
+      });
+      try {
+        adsManager.init(adContainer.clientWidth, adContainer.clientHeight, google.ima.ViewMode.NORMAL);
+        adsManager.start();
+      } catch (error) {
+        videoAd.hidden = true;
+        adsManager.destroy();
+      }
+    }, false);
+    adsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, function() {
+      videoAd.hidden = true;
+    }, false);
+
+    const adsRequest = new google.ima.AdsRequest();
+    adsRequest.adTagUrl = vastTagUrl;
+    adsRequest.linearAdSlotWidth = adContainer.clientWidth;
+    adsRequest.linearAdSlotHeight = adContainer.clientHeight;
+    adsLoader.requestAds(adsRequest);
+  });
 });

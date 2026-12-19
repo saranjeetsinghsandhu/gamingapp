@@ -145,6 +145,26 @@ ul, ol {
 .cta-btn:focus {
   background: var(--color-nav);
 }
+.video-ad {
+  position: relative;
+  width: min(100%, 640px);
+  aspect-ratio: 16 / 9;
+  margin-top: var(--spacing-md);
+  background: #111;
+}
+.video-ad[hidden] {
+  display: none;
+}
+#ad-video,
+#ad-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ad-video {
+  object-fit: contain;
+}
 .ad-slot {
   margin: var(--spacing-md) 0;
   display: flex;
